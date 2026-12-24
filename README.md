@@ -170,25 +170,27 @@ Per agent, it reads:
   synced from claude.ai, and `.claude/commands/`. Custom agents in `.claude/agents/` (up to the
   git root) and `~/.claude/agents/`: their name and description. MCP servers from `.mcp.json` and
   `~/.claude.json` (user and per-project).
-- **Codex CLI:** `~/.codex/AGENTS.override.md` or `AGENTS.md`; from the git root down,
-  `AGENTS.override.md`, `AGENTS.md`, or your fallback file names, within the 32 KiB budget.
-  Skills in `.agents/skills/` and `~/.agents/skills/`. MCP servers from `~/.codex/config.toml` and
-  `.codex/config.toml`.
+- **Codex CLI:** `AGENTS.override.md` or `AGENTS.md` in `CODEX_HOME` (defaults to `~/.codex`);
+  from the git root down, `AGENTS.override.md`, `AGENTS.md`, or your fallback file names,
+  within the 32 KiB budget.
+  Skills in `.agents/skills/` and `~/.agents/skills/`. MCP servers from the Codex home
+  `config.toml` and `.codex/config.toml`.
 - **Cursor:** `.cursor/rules/**/*.mdc` by apply mode, `AGENTS.md`, `.cursorrules`. MCP servers
   from `.cursor/mcp.json` and `~/.cursor/mcp.json`.
 - **Gemini CLI:** `GEMINI.md` (or your `context.fileName`) in `~/.gemini/` and from the project
   up to the git root, with `@` imports. Skills in `.gemini/skills/`, `.agents/skills/`, and the
   same under home. MCP servers from `~/.gemini/settings.json` and `.gemini/settings.json`.
 
-If an agent's config folder (`~/.claude`, `~/.codex`, `~/.cursor`, `~/.gemini`) does not exist,
-its home files are skipped and its project files are still counted.
+If an agent's config folder (`~/.claude`, `CODEX_HOME` or `~/.codex`, `~/.cursor`, `~/.gemini`)
+does not exist, its home files are skipped and its project files are still counted.
+An explicit `--home <dir>` ignores `CODEX_HOME` and uses `<dir>/.codex`.
 
 ### Not counted
 
 - Each agent's own system prompt and built-in tools.
 - Claude Code: managed policy files, CLAUDE.md files and skills in subfolders (they load on
   demand), plugin and bundled skills and agents, plugin and claude.ai MCP servers.
-- Codex: `CODEX_HOME`, admin and bundled skills, profiles, whether the project is trusted.
+- Codex: admin and bundled skills, profiles, whether the project is trusted.
 - Cursor: User Rules and Team Rules (stored in Cursor, not in files), servers turned off in the app.
 - Gemini CLI: system settings, extensions, built-in skills, `context.includeDirectories`.
 

@@ -1,13 +1,14 @@
 // Codex CLI.
 // Verified 2026-11-12 against developers.openai.com/codex: guides/agents-md, skills, mcp,
 // config-basic, config-advanced, config-reference.
+// CODEX_HOME verified 2026-12-24 against guides/agents-md and config-advanced.
 //
-// Config: ~/.codex/config.toml (user), then .codex/config.toml from the project root down to
-// the working directory (closest wins). Codex loads project layers only in trusted projects;
-// we cannot see trust, so we read them.
+// Config: $CODEX_HOME/config.toml (user, defaults to ~/.codex/config.toml), then
+// .codex/config.toml from the project root down to the working directory (closest wins).
+// Codex loads project layers only in trusted projects; we cannot see trust, so we read them.
 //
 // Rules ("always"):
-//   ~/.codex/AGENTS.override.md, else ~/.codex/AGENTS.md (first non-empty one)
+//   $CODEX_HOME/AGENTS.override.md, else $CODEX_HOME/AGENTS.md (first non-empty one)
 //   From the project root down to the working directory, at most one file per directory:
 //   AGENTS.override.md, then AGENTS.md, then `project_doc_fallback_filenames`. Empty files are
 //   skipped. Project files share a `project_doc_max_bytes` budget (32 KiB by default); the
@@ -17,21 +18,21 @@
 // Skills: name + description + path "always", body on demand. Locations:
 //   .agents/skills/<name>/SKILL.md from the project dir up to the git repository root
 //   ~/.agents/skills/<name>/SKILL.md
-//   Skills turned off with [[skills.config]] in ~/.codex/config.toml are skipped.
+//   Skills turned off with [[skills.config]] in $CODEX_HOME/config.toml are skipped.
 //
 // MCP: [mcp_servers.<name>] tables in the config layers above, listed "unmeasured".
 //   `enabled = false` removes a server.
 //
-// Not counted yet: CODEX_HOME (we always use ~/.codex), /etc/codex/skills, skills bundled with
-// Codex, profiles, plugin MCP servers, and the skill listing's overall budget (2% of the
-// window), which can shorten descriptions when there are many skills.
+// Not counted yet: /etc/codex/skills, skills bundled with Codex, profiles, plugin MCP servers,
+// and the skill listing's overall budget (2% of the window), which can shorten descriptions
+// when there are many skills.
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { displayPath, isFile, realPath, repoDirs } from "../fs.js";
 import { isObject, readTomlConfig, safeServers, serverItem } from "../redact.js";
 import { capSkillListing, findSkills, readSkill, type Skill, skillItems, str } from "../skills.js";
 import { estimateTokens, windowOf } from "../tokens.js";
-import type { Adapter, Item, Scope } from "../types.js";
+import type { Adapter, Item, ScanContext, Scope } from "../types.js";
 
 const AGENT = "codex";
 const DEFAULT_MAX_BYTES = 32 * 1024;
@@ -42,14 +43,18 @@ interface Layer {
   config: Record<string, unknown>;
 }
 
+function codexHomeDir(ctx: ScanContext): string {
+  return ctx.codexHome ?? join(ctx.home, ".codex");
+}
+
 export const codex: Adapter = {
   id: AGENT,
   label: "Codex CLI",
   verified: true,
-  homeDir: ".codex",
+  homeDir: codexHomeDir,
   scan(ctx) {
     const items: Item[] = [];
-    const codexHome = join(ctx.home, ".codex");
+    const codexHome = codexHomeDir(ctx);
     const dirs = repoDirs(ctx.project);
 
     // Config layers, lowest precedence first.
