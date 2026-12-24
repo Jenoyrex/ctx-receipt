@@ -22,6 +22,8 @@ export interface ScanContext {
   project: string;
   /** Absolute path of the home directory. */
   home: string;
+  /** Absolute CODEX_HOME override, when --home is not specified. */
+  codexHome?: string;
   /** False with --no-user: skip everything under `home`. */
   includeUser: boolean;
   /** Context window in tokens (--window). Default: CONTEXT_WINDOW. */
@@ -33,7 +35,7 @@ export interface Adapter {
   label: string;
   /** True once paths and formats were checked against the agent's official docs. */
   verified: boolean;
-  /** Config folder under home (e.g. ".codex"). Missing means not installed: skip home files. */
-  homeDir: string;
+  /** Config folder relative to home, or a function returning its absolute path. */
+  homeDir: string | ((ctx: ScanContext) => string);
   scan(ctx: ScanContext): Item[];
 }

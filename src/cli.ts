@@ -84,6 +84,10 @@ const program = new Command()
       project,
       window,
       home: resolve(opts.home ?? homedir()),
+      codexHome:
+        opts.home === undefined && process.env.CODEX_HOME
+          ? resolve(process.env.CODEX_HOME)
+          : undefined,
       includeUser: opts.user,
     };
     let items: Item[];

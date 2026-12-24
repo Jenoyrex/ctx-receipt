@@ -12,7 +12,8 @@ export function scan(ctx: ScanContext, agentIds?: string[]): Item[] {
   return adapters
     .filter((a) => !agentIds || agentIds.includes(a.id))
     .flatMap((a) => {
-      const installed = agentIds !== undefined || isDir(join(ctx.home, a.homeDir));
+      const homeDir = typeof a.homeDir === "function" ? a.homeDir(ctx) : join(ctx.home, a.homeDir);
+      const installed = agentIds !== undefined || isDir(homeDir);
       return a.scan({ ...ctx, includeUser: ctx.includeUser && installed });
     });
 }
